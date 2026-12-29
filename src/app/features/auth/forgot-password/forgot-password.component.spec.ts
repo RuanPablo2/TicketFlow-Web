@@ -1,23 +1,47 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
 
+import { AuthService } from '../../../core/services/auth.service';
 import { ForgotPasswordComponent } from './forgot-password.component';
 
 describe('ForgotPasswordComponent', () => {
-  let component: ForgotPasswordComponent;
-  let fixture: ComponentFixture<ForgotPasswordComponent>;
+  let authService: jasmine.SpyObj<AuthService>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ForgotPasswordComponent]
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(ForgotPasswordComponent);
-    component = fixture.componentInstance;
+  const submit = (email: string) => {
+    const fixture = TestBed.createComponent(ForgotPasswordComponent);
+    fixture.componentInstance.forgotForm.setValue({ email });
+    fixture.componentInstance.onSubmit();
     fixture.detectChanges();
+    return fixture.nativeElement.textContent;
+  };
+
+  beforeEach(() => {
+    authService = jasmine.createSpyObj('AuthService', ['forgotPassword']);
+    TestBed.configureTestingModule({
+      imports: [ForgotPasswordComponent],
+      providers: [
+        provideRouter([]),
+        provideNoopAnimations(),
+        { provide: AuthService, useValue: authService },
+      ],
+    });
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('should not send an invalid email', () => {
+    submit('ana');
+
+    expect(authService.forgotPassword).not.toHaveBeenCalled();
+  });
+
+  it('should not reveal whether the email exists', () => {
+    const message = 'If the email exists, a recovery link has been sent.';
+
+    authService.forgotPassword.and.returnValue(of({}));
+    expect(submit('ana@example.com')).toContain(message);
+
+    authService.forgotPassword.and.returnValue(throwError(() => new Error()));
+    expect(submit('ana@example.com')).toContain(message);
   });
 });
