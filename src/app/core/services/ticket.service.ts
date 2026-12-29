@@ -1,7 +1,16 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+export interface TicketQuery {
+  page: number;
+  size: number;
+  direction: 'asc' | 'desc';
+  category: string;
+  priority: string;
+  includeResolved: boolean;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -11,8 +20,8 @@ export class TicketService {
 
   private apiUrl = `${environment.apiUrl}/tickets`;
 
-  getTickets(): Observable<any> {
-    return this.http.get<any>(this.apiUrl);
+  getTickets(query: TicketQuery): Observable<any> {
+    return this.http.get<any>(this.apiUrl, { params: this.toParams(query) });
   }
 
   createTicket(ticketData: any): Observable<any> {
@@ -54,10 +63,10 @@ export class TicketService {
     );
   }
 
-  getMyQueue(page: number = 0, size: number = 10): Observable<any> {
-    return this.http.get<any>(
-      `${this.apiUrl}/my-queue?page=${page}&size=${size}`,
-    );
+  getMyQueue(query: TicketQuery): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/my-queue`, {
+      params: this.toParams(query),
+    });
   }
 
   resumeTicket(ticketId: string): Observable<any> {
@@ -69,5 +78,21 @@ export class TicketService {
   }
   getAgentStats(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/stats/agents`);
+  }
+
+  private toParams(query: TicketQuery): HttpParams {
+    let params = new HttpParams()
+      .set('page', query.page)
+      .set('size', query.size)
+      .append('sort', `createdAt,${query.direction}`)
+      .append('sort', `id,${query.direction}`)
+      .set('includeResolved', query.includeResolved);
+    if (query.category) {
+      params = params.set('category', query.category);
+    }
+    if (query.priority) {
+      params = params.set('priority', query.priority);
+    }
+    return params;
   }
 }

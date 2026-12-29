@@ -89,7 +89,7 @@ export class TicketDetailComponent implements OnInit {
         this.isSending = false;
       },
       error: (err) => {
-        console.error('Error sending message', err);
+        this.showError(err, 'Could not send the message.');
         this.isSending = false;
       }
     });
@@ -112,7 +112,7 @@ export class TicketDetailComponent implements OnInit {
       next: (updatedTicket) => {
         this.ticketData = updatedTicket;
       },
-      error: (err) => console.error('Error assigning ticket', err)
+      error: (err) => this.showError(err, 'Could not assign the ticket.')
     });
   }
 
@@ -123,7 +123,7 @@ export class TicketDetailComponent implements OnInit {
       next: (updatedTicket) => {
         this.ticketData = updatedTicket;
       },
-      error: (err) => console.error('Error when changing status', err)
+      error: (err) => this.showError(err, 'Could not change the status.')
     });
   }
 
@@ -141,8 +141,7 @@ export class TicketDetailComponent implements OnInit {
         });
       },
       error: (err) => {
-        console.error('Error changing priority', err);
-        this.snackBar.open('❌ Error updating priority', 'Close', { duration: 3000 });
+        this.showError(err, 'Could not change the priority.');
       }
     });
   }
@@ -161,9 +160,12 @@ export class TicketDetailComponent implements OnInit {
         });
       },
       error: (err) => {
-        console.error('Error resuming ticket', err);
-        this.snackBar.open('❌ Error returning request', 'Close', { duration: 3000 });
+        this.showError(err, 'Could not return the ticket to support.');
       }
     });
+  }
+
+  private showError(err: any, fallback: string) {
+    this.snackBar.open(err.error?.message || fallback, 'Close', { duration: 6000 });
   }
 }

@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { TicketService } from '../../../core/services/ticket.service';
 
 @Component({
@@ -21,13 +22,14 @@ import { TicketService } from '../../../core/services/ticket.service';
 export class TicketCreateComponent {
   private fb = inject(FormBuilder);
   private ticketService = inject(TicketService);
+  private snackBar = inject(MatSnackBar);
   
   public dialogRef = inject(MatDialogRef<TicketCreateComponent>);
 
   isLoading = false;
 
   ticketForm: FormGroup = this.fb.group({
-    title: ['', [Validators.required, Validators.minLength(5)]],
+    title: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(255)]],
     description: ['', [Validators.required]],
     category: ['', Validators.required]
   });
@@ -41,7 +43,11 @@ export class TicketCreateComponent {
           this.dialogRef.close(true);
         },
         error: (err) => {
-          console.error('Erro ao criar ticket', err);
+          this.snackBar.open(
+            err.error?.message || 'Could not create the ticket. Please try again.',
+            'Close',
+            { duration: 6000 },
+          );
           this.isLoading = false;
         }
       });

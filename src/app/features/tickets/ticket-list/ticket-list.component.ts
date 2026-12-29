@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,8 +13,10 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { Subscription } from 'rxjs';
 
-import { TicketService } from '../../../core/services/ticket.service';
+import { TicketQuery, TicketService } from '../../../core/services/ticket.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TicketCreateComponent } from '../ticket-create/ticket-create.component';
 
@@ -25,27 +27,34 @@ import { TicketCreateComponent } from '../ticket-create/ticket-create.component'
     CommonModule, RouterModule, FormsModule,
     MatTableModule, MatCardModule, MatIconModule, 
     MatButtonModule, MatChipsModule, MatTabsModule, 
-    MatSlideToggleModule, MatSelectModule, MatFormFieldModule
+    MatSlideToggleModule, MatSelectModule, MatFormFieldModule,
+    MatPaginatorModule
   ],
   templateUrl: './ticket-list.component.html',
   styleUrl: './ticket-list.component.scss'
 })
-export class TicketListComponent implements OnInit {
+export class TicketListComponent implements OnInit, OnDestroy {
   private ticketService = inject(TicketService);
   private authService = inject(AuthService);
   private dialog = inject(MatDialog);
 
   displayedColumns: string[] = ['id', 'title', 'client', 'category', 'priority', 'status', 'createdAt', 'actions'];
-  
-  rawTickets: any[] = [];
   dataSource: any[] = [];
-  
-  isLoading = true;
-  userRole: string | null = '';
-  showResolved = false;
 
+  isLoading = true;
+  loadFailed = false;
+  userRole: string | null = '';
+
+  showResolved = false;
   filterCategory: string = '';
   filterPriority: string = '';
+
+  showMyQueue = false;
+  pageIndex = 0;
+  pageSize = 10;
+  totalTickets = 0;
+
+  private request?: Subscription;
 
   ngOnInit(): void {
     this.userRole = this.authService.getUserRole();
@@ -53,74 +62,58 @@ export class TicketListComponent implements OnInit {
   }
 
   loadTickets() {
+    const query: TicketQuery = {
+      page: this.pageIndex,
+      size: this.pageSize,
+      direction: this.userRole === 'CLIENT' ? 'desc' : 'asc',
+      category: this.filterCategory,
+      priority: this.filterPriority,
+      includeResolved: this.showResolved,
+    };
+
     this.isLoading = true;
-    this.ticketService.getTickets().subscribe({
+    this.loadFailed = false;
+    this.request?.unsubscribe();
+    this.request = (
+      this.showMyQueue
+        ? this.ticketService.getMyQueue(query)
+        : this.ticketService.getTickets(query)
+    ).subscribe({
       next: (response) => {
-        this.rawTickets = response.content ? response.content : response;
-        this.applyFiltersAndSorting();
+        this.dataSource = response.content;
+        this.totalTickets = response.totalElements;
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Error retrieving tickets:', err);
-        this.isLoading = false;
-      }
-    });
-  }
-
-  loadMyQueue() {
-    this.isLoading = true;
-    this.ticketService.getMyQueue().subscribe({
-      next: (response) => {
-        this.rawTickets = response.content ? response.content : response;
-        this.applyFiltersAndSorting();
+        this.dataSource = [];
+        this.totalTickets = 0;
+        this.loadFailed = true;
         this.isLoading = false;
       },
-      error: (err) => {
-        console.error('Error searching for support queue:', err);
-        this.isLoading = false;
-      }
     });
   }
 
-  applyFiltersAndSorting() {
-    let processed = [...this.rawTickets];
-
-    if (!this.showResolved) {
-      processed = processed.filter(t => t.status !== 'RESOLVED');
-    }
-
-    if (this.filterCategory) {
-      processed = processed.filter(t => t.category === this.filterCategory);
-    }
-
-    if (this.filterPriority) {
-      processed = processed.filter(t => t.priority === this.filterPriority);
-    }
-
-    processed.sort((a, b) => {
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-
-      if (this.userRole === 'CLIENT') {
-        return dateB - dateA; 
-      } else {
-        return dateA - dateB; 
-      }
-    });
-
-    this.dataSource = processed;
+  ngOnDestroy(): void {
+    this.request?.unsubscribe();
   }
 
   onFilterChange() {
-    this.applyFiltersAndSorting();
+    this.pageIndex = 0;
+    this.loadTickets();
+  }
+
+  onPageChange(event: PageEvent) {
+    this.pageIndex = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.loadTickets();
   }
 
   onTabChange(event: any) {
-    if (event.index === 0) {
-      this.loadTickets();
-    } else {
-      this.loadMyQueue();
-    }
+    this.showMyQueue = event.index === 1;
+    this.dataSource = [];
+    this.totalTickets = 0;
+    this.onFilterChange();
   }
 
   openCreateDialog() {
@@ -131,8 +124,7 @@ export class TicketListComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.isLoading = true;
-        this.loadTickets();
+        this.onFilterChange();
       }
     });
   }
