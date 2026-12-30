@@ -1,113 +1,97 @@
-<div class="dashboard-container">
-  <header class="dashboard-header">
-    <h1>Management Dashboard</h1>
-    <p>Overview of support operations and ticket metrics.</p>
-  </header>
+<div class="page">
+  <h1>Painel</h1>
 
-  <div *ngIf="isLoading" class="loading-shade">
-    <mat-spinner></mat-spinner>
-  </div>
+  @if (isLoading) {
+    <p class="muted" role="status">Carregando painel...</p>
+  } @else if (!stats) {
+    <p class="alert" role="alert">{{ errorMessage }}</p>
+  } @else {
+    <section class="panel overview">
+      <h2>{{ total }} {{ total === 1 ? "chamado" : "chamados" }} no total</h2>
 
-  <div *ngIf="!isLoading && stats">
-    <mat-grid-list
-      cols="4"
-      rowHeight="120px"
-      gutterSize="20px"
-      class="stats-grid"
-    >
-      <mat-grid-tile>
-        <mat-card class="stat-card open">
-          <mat-icon>fiber_new</mat-icon>
-          <div class="stat-content">
-            <span class="label">Open</span>
-            <h2 class="value">{{ stats.open }}</h2>
-          </div>
-        </mat-card>
-      </mat-grid-tile>
+      <div class="bar" aria-hidden="true">
+        @for (item of summary; track item.status) {
+          @if (item.count > 0) {
+            <span
+              [class]="'status-' + cssName(item.status)"
+              [style.flex-grow]="item.count"
+              [title]="statusLabels[item.status] + ': ' + item.count"
+            ></span>
+          }
+        }
+      </div>
 
-      <mat-grid-tile>
-        <mat-card class="stat-card progress">
-          <mat-icon>autorenew</mat-icon>
-          <div class="stat-content">
-            <span class="label">In Progress</span>
-            <h2 class="value">{{ stats.inProgress }}</h2>
-          </div>
-        </mat-card>
-      </mat-grid-tile>
+      <ul>
+        @for (item of summary; track item.status) {
+          <li>
+            <strong class="value">{{ item.count }}</strong>
+            <span class="status" [class]="'status-' + cssName(item.status)">
+              {{ statusLabels[item.status] }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
 
-      <mat-grid-tile>
-        <mat-card class="stat-card waiting">
-          <mat-icon>hourglass_empty</mat-icon>
-          <div class="stat-content">
-            <span class="label">Waiting</span>
-            <h2 class="value">{{ stats.waiting }}</h2>
-          </div>
-        </mat-card>
-      </mat-grid-tile>
+    <div class="columns">
+      <section class="panel">
+        <h2>Urgentes sem solução</h2>
+        @for (ticket of urgentTickets; track ticket.id) {
+          <a class="urgent" [routerLink]="['/tickets', ticket.id]">
+            <strong>{{ ticket.title }}</strong>
+            <span>
+              {{ statusLabels[ticket.status] }} ·
+              {{ ticket.assignedSupport?.name || "Sem responsável" }} ·
+              {{ ticket.createdAt | timeAgo }}
+            </span>
+          </a>
+        } @empty {
+          <p class="empty">
+            {{
+              urgentFailed
+                ? "Não foi possível carregar os urgentes."
+                : "Nenhum chamado urgente esperando solução."
+            }}
+          </p>
+        }
+        @if (urgentTotal > urgentTickets.length) {
+          <p class="empty">
+            Mostrando os {{ urgentTickets.length }} mais antigos de {{ urgentTotal }}.
+          </p>
+        }
+      </section>
 
-      <mat-grid-tile>
-        <mat-card class="stat-card resolved">
-          <mat-icon>check_circle</mat-icon>
-          <div class="stat-content">
-            <span class="label">Resolved</span>
-            <h2 class="value">{{ stats.resolved }}</h2>
-          </div>
-        </mat-card>
-      </mat-grid-tile>
-    </mat-grid-list>
-
-    <div class="dashboard-widgets">
-      <mat-card class="widget-card chart-widget">
-        <mat-card-header>
-          <mat-card-title>Status Distribution</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <div class="canvas-wrapper">
-            <canvas
-              baseChart
-              [data]="pieChartData"
-              [options]="pieChartOptions"
-              [type]="pieChartType"
-            >
-            </canvas>
-          </div>
-        </mat-card-content>
-      </mat-card>
-
-      <mat-card class="widget-card agents-widget">
-        <mat-card-header>
-          <mat-card-title>Team Workload</mat-card-title>
-          <mat-card-subtitle
-            >Active tickets per support agent</mat-card-subtitle
-          >
-        </mat-card-header>
-        <mat-card-content>
-          <mat-list>
-            <mat-list-item *ngFor="let agent of topAgents" class="agent-item">
-              <mat-icon matListItemIcon class="avatar-icon"
-                >support_agent</mat-icon
-              >
-
-              <div matListItemTitle class="agent-header">
-                <span class="agent-name">{{ agent.name }}</span>
-                <span class="agent-tickets"
-                  >{{ agent.activeTickets }} active</span
-                >
-              </div>
-
-              <div matListItemLine class="agent-stats">
-                <mat-progress-bar
-                  mode="determinate"
-                  [value]="(agent.activeTickets / 20) * 100"
-                ></mat-progress-bar>
-                <small class="resolved-text"
-                  >{{ agent.resolvedThisWeek }} resolved this week</small
-                >
-              </div>
-            </mat-list-item>
-          </mat-list>
-        </mat-card-content>
-      </mat-card>
+      <section class="panel">
+        <h2>Equipe</h2>
+        @if (agents.length > 0) {
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Atendente</th>
+                <th scope="col">Em andamento</th>
+                <th scope="col">Resolvidos</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (agent of agents; track $index) {
+                <tr class="agent">
+                  <td>{{ agent.name }}</td>
+                  <td>{{ agent.activeTickets }}</td>
+                  <td>{{ agent.resolvedThisWeek }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="empty">
+            {{
+              agentsFailed
+                ? "Não foi possível carregar a equipe."
+                : "Ninguém do suporte assumiu chamados ainda."
+            }}
+          </p>
+        }
+      </section>
     </div>
-  </div>
+  }
 </div>

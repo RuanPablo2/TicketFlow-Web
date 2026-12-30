@@ -25,15 +25,16 @@ describe('MainLayoutComponent', () => {
   it('should show the management links to the admin', () => {
     const text = create('ADMIN').nativeElement.textContent;
 
-    expect(text).toContain('Dashboard');
-    expect(text).toContain('Create Staff');
+    expect(text).toContain('Gestor');
+    expect(text).toContain('Painel');
+    expect(text).toContain('Equipe');
   });
 
   it('should hide the management links from the other roles', () => {
     const text = create('SUPPORT').nativeElement.textContent;
 
-    expect(text).not.toContain('Dashboard');
-    expect(text).not.toContain('Create Staff');
+    expect(text).not.toContain('Painel');
+    expect(text).not.toContain('Equipe');
   });
 
   it('should end the session and go to the login', () => {

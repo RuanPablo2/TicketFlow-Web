@@ -1,15 +1,19 @@
-.ticket-form {
+form {
   display: flex;
   flex-direction: column;
-  margin-top: 8px;
+  min-height: 0;
 }
-.full-width {
-  width: 100%;
+
+mat-dialog-content {
+  font: inherit;
+  letter-spacing: normal;
 }
-.row {
-  display: flex;
-  gap: 16px;
+
+.last {
+  margin-bottom: 4px;
 }
-.half-width {
-  flex: 1;
+
+mat-dialog-actions {
+  gap: 8px;
+  padding: 12px 24px 20px;
 }

@@ -1,4 +1,371 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+:root {
+  --primary: #0d5a48;
+  --primary-dark: #0a4739;
+  --primary-soft: #e8f2ee;
+  --on-primary-muted: #c4ddd5;
+  --ink: #16211d;
+  --muted: #586660;
+  --line: #dde4e1;
+  --control-line: #7f8d87;
+  --background: #f4f7f5;
+  --danger: #b3261e;
+  --warning-ink: #8f4a00;
+  --note: #fdf6dd;
+  --note-line: #eee0ab;
+  --note-ink: #6b5200;
+  --status-open: #2a78d6;
+  --status-in-progress: #c77f0a;
+  --status-waiting: #7b52ab;
+  --status-resolved: #0f8f63;
+}
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: mat.$green-palette,
+      typography: 'IBM Plex Sans',
+      density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: #0d5a48,
+      on-surface: #16211d,
+      on-surface-variant: #586660,
+      surface: #ffffff,
+      surface-container-high: #ffffff,
+      inverse-surface: #16211d,
+      inverse-primary: #c4ddd5,
+    )
+  );
+}
+
+mat-dialog-container {
+  --mdc-dialog-container-shape: 10px;
+  --mdc-dialog-subhead-size: 20px;
+  --mdc-dialog-subhead-weight: 600;
+  --mdc-dialog-supporting-text-color: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font: 400 15px/1.5 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--background);
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: var(--primary);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.topbar {
+  background: var(--primary);
+  color: #fff;
+
+  :focus-visible {
+    outline-color: #fff;
+    outline-offset: -4px;
+  }
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  max-width: 1160px;
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.page.narrow {
+  max-width: 608px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 9px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.btn.secondary {
+  background: #fff;
+  color: var(--primary);
+
+  &:hover {
+    background: var(--primary-soft);
+  }
+}
+
+.btn.block {
+  display: block;
+  width: 100%;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.input,
+.select {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background-color: #fff;
+
+  &::placeholder {
+    color: #66736e;
+  }
+
+  &:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+  }
+
+  &:disabled {
+    background-color: var(--background);
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+.input.ng-invalid.ng-touched,
+.select.ng-invalid.ng-touched {
+  border-color: var(--danger);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23586660' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  text-overflow: ellipsis;
+}
+
+.field {
+  margin-bottom: 18px;
+
+  > label,
+  .field-head label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+}
+
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.password {
+  position: relative;
+
+  button {
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 5px;
+    background: #fff;
+    color: var(--primary);
+    font-size: 14px;
+  }
+
+  button:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+.alert {
+  padding: 11px 14px;
+  border: 1px solid #ecc4c1;
+  border-radius: 6px;
+  background: #fdf1f0;
+  color: #8c1d18;
+}
+
+.alert.success {
+  border-color: #bcd9cf;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--status-color);
+  }
+}
+
+.status-open {
+  --status-color: var(--status-open);
+}
+
+.status-in-progress {
+  --status-color: var(--status-in-progress);
+}
+
+.status-waiting-customer {
+  --status-color: var(--status-waiting);
+}
+
+.status-resolved {
+  --status-color: var(--status-resolved);
+}
+
+.priority-low,
+.priority-medium {
+  color: var(--muted);
+}
+
+.priority-high {
+  color: var(--warning-ink);
+  font-weight: 500;
+}
+
+.priority-urgent {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .topbar-inner {
+    height: 52px;
+    padding: 0 16px;
+  }
+
+  .page {
+    padding: 20px 16px 32px;
+  }
+
+  .page-head {
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  .input,
+  .select {
+    font-size: 16px;
+  }
+}

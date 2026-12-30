@@ -30,13 +30,13 @@ describe('ForgotPasswordComponent', () => {
   });
 
   it('should not send an invalid email', () => {
-    submit('ana');
+    expect(submit('ana')).toContain('Digite um e-mail válido.');
 
     expect(authService.forgotPassword).not.toHaveBeenCalled();
   });
 
   it('should not reveal whether the email exists', () => {
-    const message = 'If the email exists, a recovery link has been sent.';
+    const message = 'Se o e-mail estiver cadastrado, você receberá um link de recuperação.';
 
     authService.forgotPassword.and.returnValue(of({}));
     expect(submit('ana@example.com')).toContain(message);

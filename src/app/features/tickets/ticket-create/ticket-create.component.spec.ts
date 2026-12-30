@@ -50,12 +50,12 @@ describe('TicketCreateComponent', () => {
 
   it('should stay open and show the reason of a failure', () => {
     ticketService.createTicket.and.returnValue(
-      throwError(() => ({ error: { message: 'Too many open tickets' } })),
+      throwError(() => ({ error: { message: 'You have reached the limit of open tickets. Please wait for support to resolve your current requests.' } })),
     );
     component.ticketForm.setValue(ticket);
     component.onSubmit();
 
-    expect(openSnackBar.calls.mostRecent().args[0]).toBe('Too many open tickets');
+    expect(openSnackBar.calls.mostRecent().args[0]).toContain('limite de 5 chamados');
     expect(dialogRef.close).not.toHaveBeenCalled();
     expect(component.isLoading).toBeFalse();
   });

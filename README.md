@@ -22,25 +22,24 @@ O **TicketFlow Web** é a interface de gestão centralizada do ecossistema Ticke
 
 ### 🎫 Gestão de Chamados
 
-- **Dashboard de Tickets:** Listagem paginada com filtros inteligentes.
-- **Ciclo de Vida Completo:** Abertura de chamados, atribuição de técnicos, alteração de prioridade (`LOW` a `URGENT`) e atualização de status em tempo real.
-- **Interação em Chat:** Sistema de mensagens integrado para comunicação direta entre cliente e suporte, incluindo **Notas Internas** visíveis apenas para a equipe técnica.
+- **Lista de Chamados:** Listagem paginada com filtros por categoria, prioridade e situação.
+- **Ciclo de Vida Completo:** Abertura de chamados, atribuição de técnicos, alteração de prioridade (baixa a urgente) e mudança de situação.
+- **Conversa:** Mensagens dentro do chamado para comunicação direta entre cliente e suporte, incluindo **Notas Internas** visíveis apenas para a equipe técnica.
 
 ### 👑 Administração (Staff Management)
 
-- **Painel de Controle:** Dashboard administrativo com métricas de performance da equipe.
+- **Painel:** Totais por situação, chamados urgentes sem solução e atendimentos por pessoa da equipe.
 - **Gestão de Equipe:** Interface exclusiva para administradores criarem novas contas de suporte e gestão.
 
 ---
 
 ## 🛠️ Stack Tecnológica
 
-- **Framework:** [Angular 19](https://angular.dev/) (utilizando a nova sintaxe de @if/@for e Signals para reatividade).
-- **Gestão de Estado:** Signals e RxJS para fluxos de dados assíncronos.
-- **Componentização:** Arquitetura baseada em componentes reutilizáveis e standalone.
-- **Estilização:** SCSS modularizado e uso de bibliotecas de utilitários como `tailwind-merge` e `clsx` para manipulação dinâmica de classes.
-- **Feedback Visual:** [SweetAlert2](https://sweetalert2.github.io/) para notificações e alertas interativos.
-- **Ícones:** [Lucide Angular](https://lucide.dev/).
+- **Framework:** [Angular 19](https://angular.dev/) (com componentes standalone e a sintaxe @if/@for).
+- **Dados Assíncronos:** RxJS.
+- **Estilização:** SCSS próprio, com cores e componentes visuais definidos em `src/styles.scss`.
+- **Componentes Prontos:** [Angular Material](https://material.angular.dev/) para diálogos, avisos e paginação.
+- **Testes:** Jasmine e Karma, executados a cada push pelo GitHub Actions.
 
 ---
 
@@ -53,13 +52,13 @@ src/app/
  ┣ 📂 core/          # Singleton services, guards, interceptors e layout principal.
  ┃ ┣ 📂 guards/      # Proteção de rotas (Auth/Role).
  ┃ ┣ 📂 interceptors/# Injeção de JWT nas requisições.
- ┃ ┣ 📂 layout/      # Estrutura base da aplicação (Navbar, Sidebar).
+ ┃ ┣ 📂 layout/      # Estrutura base da aplicação (menu e telas de acesso).
  ┃ ┗ 📂 services/    # Serviços globais (AuthService, TicketService).
  ┣ 📂 features/      # Módulos de funcionalidade (Lazy Loaded).
- ┃ ┣ 📂 admin/       # Dashboard e criação de staff.
- ┃ ┣ 📂 auth/        # Login e Registro.
+ ┃ ┣ 📂 admin/       # Painel e cadastro da equipe.
+ ┃ ┣ 📂 auth/        # Entrada, cadastro e recuperação de senha.
  ┃ ┗ 📂 tickets/     # Listagem, criação e detalhes de chamados.
- ┣ 📂 shared/        # Pipes, diretivas e componentes reutilizáveis.
+ ┣ 📂 shared/        # Componentes, pipes e textos reutilizáveis.
  ┗ 📜 app.routes.ts  # Definição centralizada de rotagem.
 ```
 

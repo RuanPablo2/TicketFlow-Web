@@ -1,44 +1,43 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-
-import { MatTableModule } from '@angular/material/table';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
-import { MatTabsModule } from '@angular/material/tabs';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { TicketQuery, TicketService } from '../../../core/services/ticket.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { TicketQuery, TicketService } from '../../../core/services/ticket.service';
+import {
+  CATEGORY_LABELS,
+  cssName,
+  PRIORITY_LABELS,
+  STATUS_LABELS,
+} from '../../../shared/labels';
+import { PaginatorLabels } from '../../../shared/paginator-labels';
+import { TimeAgoPipe } from '../../../shared/time-ago.pipe';
 import { TicketCreateComponent } from '../ticket-create/ticket-create.component';
 
 @Component({
   selector: 'app-ticket-list',
   standalone: true,
-  imports: [
-    CommonModule, RouterModule, FormsModule,
-    MatTableModule, MatCardModule, MatIconModule, 
-    MatButtonModule, MatChipsModule, MatTabsModule, 
-    MatSlideToggleModule, MatSelectModule, MatFormFieldModule,
-    MatPaginatorModule
-  ],
+  imports: [DatePipe, FormsModule, MatPaginatorModule, RouterLink, TimeAgoPipe],
   templateUrl: './ticket-list.component.html',
-  styleUrl: './ticket-list.component.scss'
+  styleUrl: './ticket-list.component.scss',
+  providers: [{ provide: MatPaginatorIntl, useClass: PaginatorLabels }],
 })
 export class TicketListComponent implements OnInit, OnDestroy {
   private ticketService = inject(TicketService);
   private authService = inject(AuthService);
   private dialog = inject(MatDialog);
 
-  displayedColumns: string[] = ['id', 'title', 'client', 'category', 'priority', 'status', 'createdAt', 'actions'];
+  readonly statusLabels = STATUS_LABELS;
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly categoryLabels = CATEGORY_LABELS;
+  readonly priorities = Object.entries(PRIORITY_LABELS);
+  readonly categories = Object.entries(CATEGORY_LABELS);
+  readonly cssName = cssName;
+
   dataSource: any[] = [];
 
   isLoading = true;
@@ -109,8 +108,8 @@ export class TicketListComponent implements OnInit, OnDestroy {
     this.loadTickets();
   }
 
-  onTabChange(event: any) {
-    this.showMyQueue = event.index === 1;
+  showQueue(onlyMine: boolean) {
+    this.showMyQueue = onlyMine;
     this.dataSource = [];
     this.totalTickets = 0;
     this.onFilterChange();
@@ -118,11 +117,12 @@ export class TicketListComponent implements OnInit, OnDestroy {
 
   openCreateDialog() {
     const dialogRef = this.dialog.open(TicketCreateComponent, {
-      width: '600px',
-      disableClose: true
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      disableClose: true,
     });
 
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.onFilterChange();
       }

@@ -1,48 +1,48 @@
-<h2 mat-dialog-title>Open New Ticket</h2>
+<h2 mat-dialog-title>Novo chamado</h2>
 
-<mat-dialog-content>
-  <form [formGroup]="ticketForm" class="ticket-form">
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Problem Title</mat-label>
+<form [formGroup]="ticketForm" (ngSubmit)="onSubmit()" novalidate>
+  <mat-dialog-content>
+    <div class="field">
+      <label for="title">Título</label>
       <input
-        matInput
+        class="input"
+        id="title"
         formControlName="title"
-        placeholder="Ex: Error issuing invoice."
+        placeholder="Ex.: Erro ao emitir nota fiscal"
       />
-    </mat-form-field>
-
-    <div class="row">
-      <mat-form-field appearance="outline" class="half-width">
-        <mat-label>Category</mat-label>
-        <mat-select formControlName="category">
-          <mat-option value="FINANCE">Finance</mat-option>
-          <mat-option value="BUG">Bug</mat-option>
-          <mat-option value="QUESTION">Question</mat-option>
-          <mat-option value="ACCESS">Access</mat-option>
-        </mat-select>
-      </mat-form-field>
+      <app-field-error [control]="ticketForm.get('title')" />
     </div>
 
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Detailed description</mat-label>
-      <textarea
-        matInput
-        formControlName="description"
-        rows="4"
-        placeholder="Describe what is happening..."
-      ></textarea>
-    </mat-form-field>
-  </form>
-</mat-dialog-content>
+    <div class="field">
+      <label for="category">Categoria</label>
+      <select class="select" id="category" formControlName="category">
+        <option value="" disabled>Escolha uma categoria</option>
+        @for (category of categories; track category[0]) {
+          <option [value]="category[0]">{{ category[1] }}</option>
+        }
+      </select>
+      <app-field-error [control]="ticketForm.get('category')" />
+    </div>
 
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close [disabled]="isLoading">Cancel</button>
-  <button
-    mat-flat-button
-    color="primary"
-    (click)="onSubmit()"
-    [disabled]="ticketForm.invalid || isLoading"
-  >
-    {{ isLoading ? "Saving..." : "Create ticket" }}
-  </button>
-</mat-dialog-actions>
+    <div class="field last">
+      <label for="description">O que está acontecendo?</label>
+      <textarea
+        class="input"
+        id="description"
+        formControlName="description"
+        rows="5"
+        placeholder="Conte o que você tentou fazer e o que apareceu na tela"
+      ></textarea>
+      <app-field-error [control]="ticketForm.get('description')" />
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button class="btn secondary" type="button" mat-dialog-close [disabled]="isLoading">
+      Cancelar
+    </button>
+    <button class="btn" type="submit" [disabled]="isLoading">
+      {{ isLoading ? "Abrindo..." : "Abrir chamado" }}
+    </button>
+  </mat-dialog-actions>
+</form>

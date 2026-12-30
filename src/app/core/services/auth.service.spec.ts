@@ -8,7 +8,7 @@ describe('AuthService', () => {
   let service: AuthService;
   let backend: HttpTestingController;
 
-  const token = (role: string) => `x.${btoa(JSON.stringify({ role }))}.y`;
+  const token = (role: string) => `x.${btoa(JSON.stringify({ role, sub: 'ana@example.com' }))}.y`;
 
   beforeEach(() => {
     localStorage.removeItem('jwt_token');
@@ -29,6 +29,7 @@ describe('AuthService', () => {
 
     expect(service.isAuthenticated()).toBeTrue();
     expect(service.getUserRole()).toBe('SUPPORT');
+    expect(service.getUserEmail()).toBe('ana@example.com');
   });
 
   it('should forget the token after the logout', () => {

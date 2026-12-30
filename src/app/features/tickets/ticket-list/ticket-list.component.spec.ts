@@ -41,7 +41,16 @@ describe('TicketListComponent', () => {
 
   it('should show how many tickets exist beyond the first page', () => {
     expect(fixture.nativeElement.querySelectorAll('.ticket-row').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('mat-paginator').textContent).toContain('of 14');
+    expect(fixture.nativeElement.querySelector('mat-paginator').textContent).toContain('1–10 de 14');
+  });
+
+  it('should link each ticket and describe it in Portuguese', () => {
+    const row: HTMLAnchorElement = fixture.nativeElement.querySelector('.ticket-row');
+
+    expect(row.getAttribute('href')).toBe('/tickets/1');
+    for (const text of ['Printer offline', 'Erro', 'Aberto', 'Baixa', 'Sem responsável']) {
+      expect(row.textContent).toContain(text);
+    }
   });
 
   it('should ask the API for the chosen page', () => {
@@ -69,7 +78,7 @@ describe('TicketListComponent', () => {
   });
 
   it('should load the assigned tickets in the second tab', () => {
-    component.onTabChange({ index: 1 });
+    component.showQueue(true);
 
     expect(ticketService.getMyQueue).toHaveBeenCalledTimes(1);
   });
@@ -80,6 +89,6 @@ describe('TicketListComponent', () => {
     component.loadTickets();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Could not load the tickets.');
+    expect(fixture.nativeElement.textContent).toContain('Não foi possível carregar os chamados.');
   });
 });

@@ -55,7 +55,7 @@ describe('StaffCreateComponent', () => {
     component.staffForm.setValue(staff);
     component.onSubmit();
 
-    expect(openSnackBar.calls.mostRecent().args[0]).toContain('Email already in use');
+    expect(openSnackBar.calls.mostRecent().args[0]).toBe('Este e-mail já está cadastrado.');
     expect(component.isLoading).toBeFalse();
     expect(navigate).not.toHaveBeenCalled();
   });

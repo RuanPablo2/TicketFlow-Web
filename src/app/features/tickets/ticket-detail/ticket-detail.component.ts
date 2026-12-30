@@ -1,32 +1,26 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { TicketService } from '../../../core/services/ticket.service';
 import { FormsModule } from '@angular/forms';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { AuthService } from '../../../core/services/auth.service';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../../core/services/auth.service';
+import { TicketService } from '../../../core/services/ticket.service';
+import { apiErrorMessage } from '../../../shared/api-error';
+import {
+  CATEGORY_LABELS,
+  cssName,
+  PRIORITY_LABELS,
+  ROLE_LABELS,
+  STATUS_LABELS,
+} from '../../../shared/labels';
 
 @Component({
   selector: 'app-ticket-detail',
   standalone: true,
-  imports: [
-    CommonModule, RouterModule, MatCardModule, 
-    MatChipsModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule,
-    MatDividerModule, MatFormFieldModule, MatInputModule, FormsModule,
-    MatSlideToggleModule, MatMenuModule
-  ],
+  imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './ticket-detail.component.html',
-  styleUrl: './ticket-detail.component.scss'
+  styleUrl: './ticket-detail.component.scss',
 })
 export class TicketDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
@@ -34,20 +28,48 @@ export class TicketDetailComponent implements OnInit {
   private authService = inject(AuthService);
   private snackBar = inject(MatSnackBar);
 
+  readonly statusLabels = STATUS_LABELS;
+  readonly priorityLabels = PRIORITY_LABELS;
+  readonly categoryLabels = CATEGORY_LABELS;
+  readonly priorities = Object.entries(PRIORITY_LABELS);
+  readonly cssName = cssName;
+
   ticketId: string | null = null;
   ticketData: any = null;
   isLoading = true;
+  loadError = '';
 
   messages: any[] = [];
-  newMessage: string = '';
+  messagesFailed = false;
+  newMessage = '';
   isSending = false;
-  
-  userRole: string | null = '';
   isInternalNote = false;
+
+  userRole: string | null = '';
+  selectedStatus = '';
+  selectedPriority = '';
+
+  get isStaff(): boolean {
+    return this.userRole === 'ADMIN' || this.userRole === 'SUPPORT';
+  }
+
+  get canAssign(): boolean {
+    return (
+      this.userRole === 'SUPPORT' &&
+      this.ticketData.status !== 'RESOLVED' &&
+      this.ticketData.assignedSupport?.email !== this.authService.getUserEmail()
+    );
+  }
+
+  get statusOptions(): string[] {
+    return this.ticketData.status === 'RESOLVED'
+      ? ['RESOLVED', 'OPEN']
+      : Object.keys(STATUS_LABELS);
+  }
 
   ngOnInit(): void {
     this.userRole = this.authService.getUserRole();
-    
+
     this.ticketId = this.route.snapshot.paramMap.get('id');
     if (this.ticketId) {
       this.loadTicketDetails(this.ticketId);
@@ -55,94 +77,93 @@ export class TicketDetailComponent implements OnInit {
     }
   }
 
+  roleName(role: string | undefined): string {
+    return (ROLE_LABELS[role ?? ''] ?? '').toLowerCase();
+  }
+
   loadTicketDetails(id: string) {
     this.ticketService.getTicketById(id).subscribe({
-      next: (res) => {
-        this.ticketData = res;
+      next: (ticket) => {
+        this.showTicket(ticket);
         this.isLoading = false;
-        console.log('✅ Ticket loaded:', this.ticketData);
       },
       error: (err) => {
-        console.error('❌ Error when searching ticket', err);
+        this.loadError =
+          err?.status === 404
+            ? 'Este chamado não existe.'
+            : apiErrorMessage(err, 'Não foi possível abrir o chamado.');
         this.isLoading = false;
-      }
+      },
     });
   }
 
   loadMessages(id: string) {
     this.ticketService.getMessages(id).subscribe({
-      next: (res) => this.messages = res,
-      error: (err) => console.error('Error loading messages', err)
+      next: (messages) => (this.messages = messages),
+      error: () => (this.messagesFailed = true),
     });
   }
 
   sendMessage() {
-    if (!this.newMessage.trim() || !this.ticketId) return;
+    if (!this.newMessage.trim() || !this.ticketId || this.isSending) return;
 
     this.isSending = true;
-    
-    this.ticketService.sendMessage(this.ticketId, this.newMessage, this.isInternalNote).subscribe({
-      next: (res) => {
-        this.messages.push(res); 
-        this.newMessage = ''; 
-        this.isInternalNote = false;
-        this.isSending = false;
-      },
-      error: (err) => {
-        this.showError(err, 'Could not send the message.');
-        this.isSending = false;
-      }
-    });
-  }
 
-  isMyMessage(msg: any): boolean {
-    const senderRole = msg.sender?.role || msg.role; 
-
-    if (this.userRole === 'CLIENT') {
-      return senderRole === 'CLIENT';
-    } else {
-      return senderRole === 'ADMIN' || senderRole === 'SUPPORT';
-    }
+    this.ticketService
+      .sendMessage(this.ticketId, this.newMessage, this.isInternalNote)
+      .subscribe({
+        next: (message) => {
+          this.messages.push(message);
+          this.newMessage = '';
+          this.isInternalNote = false;
+          this.isSending = false;
+        },
+        error: (err) => {
+          this.showError(err, 'Não foi possível enviar a mensagem.');
+          this.isSending = false;
+        },
+      });
   }
 
   assignToMe() {
     if (!this.ticketId) return;
-    
+
     this.ticketService.assignTicket(this.ticketId).subscribe({
-      next: (updatedTicket) => {
-        this.ticketData = updatedTicket;
+      next: (ticket) => {
+        this.showTicket(ticket);
+        this.notify('Agora este chamado está com você.');
       },
-      error: (err) => this.showError(err, 'Could not assign the ticket.')
+      error: (err) => this.showError(err, 'Não foi possível assumir o chamado.'),
     });
   }
 
-  changeStatus(newStatus: string) {
+  changeStatus(status: string) {
     if (!this.ticketId) return;
 
-    this.ticketService.updateTicketStatus(this.ticketId, newStatus).subscribe({
-      next: (updatedTicket) => {
-        this.ticketData = updatedTicket;
-      },
-      error: (err) => this.showError(err, 'Could not change the status.')
-    });
-  }
-
-  changePriority(newPriority: string) {
-    if (!this.ticketId) return;
-
-    this.ticketService.updateTicketPriority(this.ticketId, newPriority).subscribe({
-      next: (updatedTicket) => {
-        this.ticketData = updatedTicket;
-        
-        this.snackBar.open(`✅ Priority changed to ${newPriority}`, 'Close', { 
-          duration: 3000,
-          horizontalPosition: 'end',
-          verticalPosition: 'top'
-        });
+    this.ticketService.updateTicketStatus(this.ticketId, status).subscribe({
+      next: (ticket) => {
+        this.showTicket(ticket);
+        this.notify(`Situação alterada para ${STATUS_LABELS[status]}.`);
       },
       error: (err) => {
-        this.showError(err, 'Could not change the priority.');
-      }
+        this.selectedStatus = this.ticketData.status;
+        this.showError(err, 'Não foi possível mudar a situação.');
+      },
+    });
+  }
+
+  changePriority(priority: string) {
+    if (!this.ticketId) return;
+
+    this.ticketService.updateTicketPriority(this.ticketId, priority).subscribe({
+      next: (ticket) => {
+        this.showTicket(ticket);
+        this.notify(`Prioridade alterada para ${PRIORITY_LABELS[priority]}.`);
+      },
+      error: (err) => {
+        this.selectedPriority = this.ticketData.priority;
+        this.showError(err, 'Não foi possível mudar a prioridade.');
+      },
     });
   }
 
@@ -150,22 +171,25 @@ export class TicketDetailComponent implements OnInit {
     if (!this.ticketId) return;
 
     this.ticketService.resumeTicket(this.ticketId).subscribe({
-      next: (updatedTicket) => {
-        this.ticketData = updatedTicket;
-        
-        this.snackBar.open('✅ Request returned to support successfully!', 'Close', { 
-          duration: 4000,
-          horizontalPosition: 'end',
-          verticalPosition: 'top'
-        });
+      next: (ticket) => {
+        this.showTicket(ticket);
+        this.notify('Chamado devolvido ao suporte.');
       },
-      error: (err) => {
-        this.showError(err, 'Could not return the ticket to support.');
-      }
+      error: (err) => this.showError(err, 'Não foi possível devolver o chamado ao suporte.'),
     });
   }
 
+  private showTicket(ticket: any) {
+    this.ticketData = ticket;
+    this.selectedStatus = ticket.status;
+    this.selectedPriority = ticket.priority;
+  }
+
+  private notify(message: string) {
+    this.snackBar.open(message, 'Fechar', { duration: 3000 });
+  }
+
   private showError(err: any, fallback: string) {
-    this.snackBar.open(err.error?.message || fallback, 'Close', { duration: 6000 });
+    this.snackBar.open(apiErrorMessage(err, fallback), 'Fechar', { duration: 6000 });
   }
 }

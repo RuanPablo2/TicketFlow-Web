@@ -34,12 +34,19 @@ export class AuthService {
   }
 
   getUserRole(): string | null {
+    return this.readToken()?.role ?? null;
+  }
+
+  getUserEmail(): string | null {
+    return this.readToken()?.sub ?? null;
+  }
+
+  private readToken(): { role?: string; sub?: string } | null {
     const token = localStorage.getItem('jwt_token');
     if (!token) return null;
 
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role;
+      return JSON.parse(atob(token.split('.')[1]));
     } catch (error) {
       console.error('Erro ao ler o token', error);
       return null;

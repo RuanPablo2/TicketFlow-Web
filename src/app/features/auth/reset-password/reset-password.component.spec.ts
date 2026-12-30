@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import Swal from 'sweetalert2';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { ResetPasswordComponent } from './reset-password.component';
@@ -37,7 +37,7 @@ describe('ResetPasswordComponent', () => {
     component.resetForm.setValue({ password: '123456', confirmPassword: '123456' });
     component.onSubmit();
 
-    expect(component.errorMessage).toBe('Invalid or missing recovery token.');
+    expect(component.errorMessage).toBe('Este link está incompleto. Abra o link exatamente como veio no e-mail.');
     expect(authService.resetPassword).not.toHaveBeenCalled();
   });
 
@@ -46,20 +46,21 @@ describe('ResetPasswordComponent', () => {
     component.resetForm.setValue({ password: '123456', confirmPassword: '654321' });
     component.onSubmit();
 
+    expect(component.showMismatch).toBeTrue();
     expect(authService.resetPassword).not.toHaveBeenCalled();
   });
 
-  it('should change the password and go to the login', async () => {
-    spyOn(Swal, 'fire').and.resolveTo();
+  it('should change the password and go to the login', () => {
+    const openSnackBar = spyOn(MatSnackBar.prototype, 'open');
     authService.resetPassword.and.returnValue(of({}));
     const component = create({ token: 'token' });
     const navigate = spyOn(TestBed.inject(Router), 'navigate');
     component.resetForm.setValue({ password: '123456', confirmPassword: '123456' });
     component.onSubmit();
-    await Promise.resolve();
 
     expect(authService.resetPassword).toHaveBeenCalledOnceWith('token', '123456');
     expect(navigate).toHaveBeenCalledOnceWith(['/login']);
+    expect(openSnackBar.calls.mostRecent().args[0]).toContain('Senha alterada.');
   });
 
   it('should ask for a new link when the token has expired', () => {
@@ -68,7 +69,7 @@ describe('ResetPasswordComponent', () => {
     component.resetForm.setValue({ password: '123456', confirmPassword: '123456' });
     component.onSubmit();
 
-    expect(component.errorMessage).toContain('Token expired or invalid.');
+    expect(component.errorMessage).toContain('O link expirou ou já foi usado.');
     expect(component.isLoading).toBeFalse();
   });
 });

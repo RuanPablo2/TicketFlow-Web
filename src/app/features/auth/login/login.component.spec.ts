@@ -30,8 +30,10 @@ describe('LoginComponent', () => {
 
   it('should not send an empty form', () => {
     component.onSubmit();
+    fixture.detectChanges();
 
     expect(authService.login).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Preencha este campo.');
   });
 
   for (const role of ['CLIENT', 'SUPPORT', 'ADMIN'] as const) {
@@ -44,13 +46,27 @@ describe('LoginComponent', () => {
     });
   }
 
+  it('should tell a server failure from wrong credentials', () => {
+    authService.login.and.returnValue(throwError(() => ({ status: 0 })));
+    component.loginAsDemo('CLIENT');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Sem conexão com o servidor.');
+    expect(component.isLoading).toBeFalse();
+  });
+
   it('should show a message when the credentials are wrong', () => {
-    authService.login.and.returnValue(throwError(() => new Error()));
+    authService.login.and.returnValue(
+      throwError(() => ({
+        status: 401,
+        error: { message: 'Incorrect email address or password.' },
+      })),
+    );
     component.loginForm.setValue({ email: 'ana@example.com', password: '123456' });
     component.onSubmit();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('E-mail ou senha inválidos');
+    expect(fixture.nativeElement.textContent).toContain('E-mail ou senha incorretos.');
     expect(navigate).not.toHaveBeenCalled();
   });
 });

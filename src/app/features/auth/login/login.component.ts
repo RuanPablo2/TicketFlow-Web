@@ -1,34 +1,23 @@
 import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
 import { AuthService } from '../../../core/services/auth.service';
-import { MatDividerModule } from '@angular/material/divider';
+import { apiErrorMessage } from '../../../shared/api-error';
+import { FieldErrorComponent } from '../../../shared/field-error.component';
+
+type DemoRole = 'CLIENT' | 'SUPPORT' | 'ADMIN';
+
+const DEMO_CREDENTIALS: Record<DemoRole, { email: string; password: string }> = {
+  CLIENT: { email: 'client-test@ticketflow.com', password: 'ticket@demo123' },
+  SUPPORT: { email: 'support-test@ticketflow.com', password: 'sup@demo123' },
+  ADMIN: { email: 'admin@ticketflow.com', password: 'admin@demo123' },
+};
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatDividerModule,
-    RouterModule,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, FieldErrorComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -36,6 +25,12 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+
+  readonly demoProfiles: { role: DemoRole; name: string; description: string }[] = [
+    { role: 'CLIENT', name: 'Cliente', description: 'Abre chamados e conversa com o suporte' },
+    { role: 'SUPPORT', name: 'Suporte', description: 'Atende a fila e troca notas internas' },
+    { role: 'ADMIN', name: 'Gestor', description: 'Acompanha o painel e cadastra a equipe' },
+  ];
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -47,39 +42,29 @@ export class LoginComponent {
   errorMessage = '';
 
   onSubmit() {
-    if (this.loginForm.valid) {
-      this.isLoading = true;
-      this.errorMessage = '';
-
-      this.authService.login(this.loginForm.value).subscribe({
-        next: (res) => {
-          this.router.navigate(['/tickets']);
-        },
-        error: (err) => {
-          this.isLoading = false;
-          this.errorMessage =
-            'E-mail ou senha inválidos. Por favor, verifique suas credenciais.';
-        },
-      });
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
     }
+    this.login(this.loginForm.value);
   }
 
-  loginAsDemo(role: 'CLIENT' | 'SUPPORT' | 'ADMIN') {
-    let email = '';
-    let password = '';
+  loginAsDemo(role: DemoRole) {
+    this.login(DEMO_CREDENTIALS[role]);
+  }
 
-    if (role === 'CLIENT') {
-      email = 'client-test@ticketflow.com';
-      password = 'ticket@demo123';
-    } else if (role === 'SUPPORT') {
-      email = 'support-test@ticketflow.com';
-      password = 'sup@demo123';
-    } else if (role === 'ADMIN') {
-      email = 'admin@ticketflow.com';
-      password = 'admin@demo123';
-    }
+  private login(credentials: { email: string; password: string }) {
+    this.isLoading = true;
+    this.errorMessage = '';
 
-    this.loginForm.patchValue({ email, password });
-    this.onSubmit();
+    this.authService.login(credentials).subscribe({
+      next: () => {
+        this.router.navigate(['/tickets']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.errorMessage = apiErrorMessage(err, 'Não foi possível entrar. Tente novamente.');
+      },
+    });
   }
 }

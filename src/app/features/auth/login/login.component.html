@@ -1,122 +1,73 @@
-<div class="login-container">
-  <mat-card class="login-card">
-    <mat-card-header>
-      <mat-card-title>TicketFlow</mat-card-title>
-      <mat-card-subtitle>Acesse o portal de atendimento</mat-card-subtitle>
-    </mat-card-header>
+<div class="entry">
+  @if (errorMessage) {
+    <p class="alert" role="alert">{{ errorMessage }}</p>
+  }
 
-    <mat-card-content>
-      <div class="demo-alert">
-        <mat-icon class="alert-icon">info</mat-icon>
-        <p>
-          O banco de dados é <strong>resetado a cada 12 horas</strong> para
-          manter o ambiente de demonstração limpo e seguro.
-        </p>
+  <section>
+    <h1>Atendimento por chamados</h1>
+    <p class="intro">Escolha um perfil para entrar na demonstração, sem cadastro.</p>
+
+    <div class="panel profiles">
+      @for (profile of demoProfiles; track profile.role) {
+        <button type="button" [disabled]="isLoading" (click)="loginAsDemo(profile.role)">
+          <span>
+            <strong>{{ profile.name }}</strong>
+            {{ profile.description }}
+          </span>
+          <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+            <path d="M1 7h15M10 1l6 6-6 6" fill="none" stroke="var(--primary)" stroke-width="2" />
+          </svg>
+        </button>
+      }
+    </div>
+
+    <p class="reset-note">
+      Os dados de demonstração voltam ao início todos os dias, à 0h e às 12h.
+    </p>
+  </section>
+
+  <section>
+    <h2>Entrar com sua conta</h2>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input
+          class="input"
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          placeholder="voce@empresa.com"
+        />
+        <app-field-error [control]="loginForm.get('email')" />
       </div>
 
-      <div class="demo-actions">
-        <button
-          mat-stroked-button
-          class="demo-btn client-btn"
-          type="button"
-          (click)="loginAsDemo('CLIENT')"
-        >
-          <mat-icon>person</mat-icon> Acessar como Cliente
-        </button>
-
-        <button
-          mat-stroked-button
-          class="demo-btn support-btn"
-          type="button"
-          (click)="loginAsDemo('SUPPORT')"
-        >
-          <mat-icon>support_agent</mat-icon> Acessar como Suporte
-        </button>
-
-        <button
-          mat-stroked-button
-          class="demo-btn admin-btn"
-          type="button"
-          (click)="loginAsDemo('ADMIN')"
-        >
-          <mat-icon>admin_panel_settings</mat-icon> Acessar como Gestor
-        </button>
-      </div>
-
-      <div class="auth-divider">
-        <span>ou use suas credenciais</span>
-      </div>
-
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>E-mail</mat-label>
+      <div class="field">
+        <div class="field-head">
+          <label for="password">Senha</label>
+          <a routerLink="/forgot-password">Esqueci a senha</a>
+        </div>
+        <div class="password">
           <input
-            matInput
-            formControlName="email"
-            type="email"
-            placeholder="exemplo@ticketflow.com"
-          />
-          <mat-icon matPrefix>email</mat-icon>
-          <mat-error *ngIf="loginForm.get('email')?.hasError('email')">
-            Formato de e-mail inválido
-          </mat-error>
-          <mat-error *ngIf="loginForm.get('email')?.hasError('required')">
-            O e-mail é obrigatório
-          </mat-error>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Senha</mat-label>
-          <input
-            matInput
-            formControlName="password"
+            class="input"
+            id="password"
             [type]="hidePassword ? 'password' : 'text'"
+            formControlName="password"
+            autocomplete="current-password"
           />
-          <mat-icon matPrefix>lock</mat-icon>
-          <button
-            type="button"
-            mat-icon-button
-            matSuffix
-            (click)="hidePassword = !hidePassword"
-          >
-            <mat-icon>{{
-              hidePassword ? "visibility_off" : "visibility"
-            }}</mat-icon>
-          </button>
-          <mat-error *ngIf="loginForm.get('password')?.hasError('required')">
-            A senha é obrigatória
-          </mat-error>
-        </mat-form-field>
-
-        <div class="forgot-password-link">
-          <a routerLink="/forgot-password">Esqueceu a senha?</a>
-        </div>
-
-        <div *ngIf="errorMessage" class="error-alert">
-          {{ errorMessage }}
-        </div>
-
-        <div class="actions">
-          <button
-            mat-flat-button
-            color="primary"
-            type="submit"
-            [disabled]="loginForm.invalid || isLoading"
-            class="full-width login-button"
-          >
-            {{ isLoading ? "Entrando..." : "Entrar" }}
+          <button type="button" [attr.aria-pressed]="!hidePassword" (click)="hidePassword = !hidePassword">
+            {{ hidePassword ? "Mostrar" : "Ocultar" }}
           </button>
         </div>
-      </form>
-    </mat-card-content>
+        <app-field-error [control]="loginForm.get('password')" />
+      </div>
 
-    <mat-divider></mat-divider>
-
-    <mat-card-actions class="register-prompt">
-      <span>Não tem uma conta?</span>
-      <button mat-button color="primary" routerLink="/register">
-        Cadastre-se agora
+      <button class="btn secondary block" type="submit" [disabled]="isLoading">
+        {{ isLoading ? "Entrando..." : "Entrar" }}
       </button>
-    </mat-card-actions>
-  </mat-card>
+    </form>
+
+    <p class="signup">Não tem conta? <a routerLink="/register">Cadastre-se</a></p>
+  </section>
 </div>

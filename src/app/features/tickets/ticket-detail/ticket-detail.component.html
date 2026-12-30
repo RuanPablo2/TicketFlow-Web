@@ -1,258 +1,190 @@
-<div class="loading-container" *ngIf="isLoading">
-  <mat-spinner></mat-spinner>
-</div>
+<div class="page">
+  <a class="back" routerLink="/tickets">← Chamados</a>
 
-<div class="page-container" *ngIf="!isLoading && ticketData">
-  <div class="page-header">
-    <div class="title-area">
-      <button mat-icon-button routerLink="/tickets" matTooltip="Back to list">
-        <mat-icon>arrow_back</mat-icon>
-      </button>
-      <h2>Ticket Details #{{ ticketData.id }}</h2>
-    </div>
+  @if (isLoading) {
+    <p class="muted" role="status">Carregando chamado...</p>
+  } @else if (!ticketData) {
+    <p class="alert" role="alert">{{ loadError }}</p>
+  } @else {
+    <h1>{{ ticketData.title }}</h1>
 
-    <span class="spacer"></span>
-
-    <div
-      class="staff-header-actions"
-      *ngIf="userRole === 'ADMIN' || userRole === 'SUPPORT'"
-    >
-      <button
-        mat-stroked-button
-        color="primary"
-        (click)="assignToMe()"
-        *ngIf="userRole === 'SUPPORT'"
-      >
-        <mat-icon>person_add</mat-icon> Assign to me
-      </button>
-
-      <button mat-flat-button color="accent" [matMenuTriggerFor]="statusMenu">
-        <mat-icon>sync_alt</mat-icon> Change Status
-      </button>
-
-      <mat-menu #statusMenu="matMenu">
-        <button
-          mat-menu-item
-          *ngIf="ticketData.status !== 'OPEN'"
-          (click)="changeStatus('OPEN')"
-        >
-          <mat-icon>fiber_new</mat-icon> Open
-        </button>
-        <button
-          mat-menu-item
-          *ngIf="ticketData.status !== 'IN_PROGRESS'"
-          (click)="changeStatus('IN_PROGRESS')"
-        >
-          <mat-icon>autorenew</mat-icon> In Progress
-        </button>
-        <button
-          mat-menu-item
-          *ngIf="ticketData.status !== 'WAITING_CUSTOMER'"
-          (click)="changeStatus('WAITING_CUSTOMER')"
-        >
-          <mat-icon>hourglass_empty</mat-icon> Waiting Customer
-        </button>
-        <button
-          mat-menu-item
-          *ngIf="ticketData.status !== 'RESOLVED'"
-          (click)="changeStatus('RESOLVED')"
-        >
-          <mat-icon>check_circle</mat-icon> Resolved
-        </button>
-      </mat-menu>
-
-      <button
-        mat-stroked-button
-        color="warn"
-        [matMenuTriggerFor]="priorityMenu"
-      >
-        <mat-icon>flag</mat-icon> Priority
-      </button>
-
-      <mat-menu #priorityMenu="matMenu">
-        <button
-          mat-menu-item
-          *ngIf="ticketData.priority !== 'LOW'"
-          (click)="changePriority('LOW')"
-        >
-          <mat-icon>arrow_downward</mat-icon> Low
-        </button>
-        <button
-          mat-menu-item
-          *ngIf="ticketData.priority !== 'MEDIUM'"
-          (click)="changePriority('MEDIUM')"
-        >
-          <mat-icon>remove</mat-icon> Medium
-        </button>
-        <button
-          mat-menu-item
-          *ngIf="ticketData.priority !== 'HIGH'"
-          (click)="changePriority('HIGH')"
-        >
-          <mat-icon>arrow_upward</mat-icon> High
-        </button>
-        <button
-          mat-menu-item
-          *ngIf="ticketData.priority !== 'URGENT'"
-          (click)="changePriority('URGENT')"
-        >
-          <mat-icon color="warn">warning</mat-icon> Urgent
-        </button>
-      </mat-menu>
-    </div>
-
-    <div
-      class="client-header-actions"
-      *ngIf="userRole === 'CLIENT' && ticketData.status === 'WAITING_CUSTOMER'"
-    >
-      <button
-        mat-flat-button
-        color="accent"
-        (click)="resumeTicket()"
-        matTooltip="Return request to support queue"
-      >
-        <mat-icon>reply</mat-icon> Resume Ticket
-      </button>
-    </div>
-  </div>
-  <div class="content-grid">
-    <div class="info-column">
-      <mat-card class="detail-card">
-        <mat-card-header>
-          <mat-card-title class="ticket-title">{{
-            ticketData.title
-          }}</mat-card-title>
-        </mat-card-header>
-
-        <mat-card-content>
-          <div class="badges-row">
-            <mat-chip-set>
-              <mat-chip [ngClass]="'status-' + ticketData.status.toLowerCase()">
-                {{ ticketData.status }}
-              </mat-chip>
-              <mat-chip
-                [ngClass]="'priority-' + ticketData.priority.toLowerCase()"
-              >
-                {{ ticketData.priority }}
-              </mat-chip>
-              <mat-chip class="category-chip">
-                {{ ticketData.category }}
-              </mat-chip>
-            </mat-chip-set>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="requester-info">
-            <div class="requester-name">
-              <mat-icon color="primary">account_circle</mat-icon>
-              <span>
-                <strong>Requester:</strong>
-                {{ ticketData.client?.name || "Unknown User" }}
-              </span>
-            </div>
-
-            <div class="requester-email">
-              <mat-icon class="small-icon">email</mat-icon>
-              <span>{{ ticketData.client?.email || "No email provided" }}</span>
-            </div>
-          </div>
-
-          <div class="description-box">
-            <h4>Original description:</h4>
+    <div class="columns">
+      <section class="panel" aria-label="Conversa">
+        <div class="messages">
+          <article>
+            <header>
+              <strong>{{ ticketData.client?.name || "Cliente" }}</strong>
+              <span>abriu o chamado</span>
+              <time [attr.datetime]="ticketData.createdAt">
+                {{ ticketData.createdAt | date: "dd/MM, HH:mm" }}
+              </time>
+            </header>
             <p>{{ ticketData.description }}</p>
-          </div>
+          </article>
 
-          <div class="meta-info" *ngIf="ticketData.createdAt">
-            <mat-icon>schedule</mat-icon>
-            <span
-              >Open in:
-              {{ ticketData.createdAt | date: "dd/MM/yyyy HH:mm" }}</span
-            >
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
+          @for (message of messages; track message.id) {
+            <article [class.note]="message.internalNote">
+              <header>
+                <strong>{{ message.sender?.name || "Usuário" }}</strong>
+                <span>
+                  {{ message.internalNote ? "nota interna" : roleName(message.sender?.role) }}
+                </span>
+                <time [attr.datetime]="message.createdAt">
+                  {{ message.createdAt | date: "dd/MM, HH:mm" }}
+                </time>
+              </header>
+              <p>{{ message.content }}</p>
+            </article>
+          }
+        </div>
 
-    <div class="chat-column">
-      <mat-card class="chat-card">
-        <mat-card-header>
-          <mat-card-title> <mat-icon>forum</mat-icon> Chat </mat-card-title>
-        </mat-card-header>
+        @if (messagesFailed) {
+          <p class="closed" role="alert">Não foi possível carregar as respostas deste chamado.</p>
+        }
 
-        <mat-card-content class="chat-area">
-          <div class="empty-chat" *ngIf="messages.length === 0">
-            <mat-icon>chat_bubble_outline</mat-icon>
-            <p>No message yet.</p>
-          </div>
-
-          <div class="message-list" *ngIf="messages.length > 0">
-            <div
-              class="message-row"
-              *ngFor="let msg of messages"
-              [ngClass]="{ mine: isMyMessage(msg), theirs: !isMyMessage(msg) }"
-            >
-              <div
-                class="message-bubble"
-                [ngClass]="{ 'internal-note': msg.internalNote }"
-              >
-                <div class="msg-header">
-                  <span class="sender">
-                    <mat-icon
-                      *ngIf="msg.internalNote"
-                      class="lock-icon"
-                      matTooltip="Internal Note (Invisible to the client)"
-                      >lock</mat-icon
-                    >
-                    {{ msg.sender?.name || msg.senderName || "Unknown" }}
-                  </span>
-                  <span class="time" *ngIf="msg.createdAt">{{
-                    msg.createdAt | date: "HH:mm"
-                  }}</span>
-                </div>
-                <div class="msg-content">{{ msg.content }}</div>
+        @if (ticketData.status === "RESOLVED") {
+          <p class="closed">
+            {{
+              isStaff
+                ? "Chamado resolvido. Para responder, mude a situação para Aberto."
+                : "Chamado resolvido. Se o problema voltar, abra um novo chamado."
+            }}
+          </p>
+        } @else {
+          <form class="reply" (ngSubmit)="sendMessage()">
+            @if (isStaff) {
+              <div class="modes">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="!isInternalNote"
+                  (click)="isInternalNote = false"
+                >
+                  Responder ao cliente
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="isInternalNote"
+                  (click)="isInternalNote = true"
+                >
+                  Nota interna
+                </button>
               </div>
+            } @else if (ticketData.status === "WAITING_CUSTOMER") {
+              <p class="waiting">
+                O suporte espera sua resposta. Depois de responder, devolva o chamado.
+                <button class="btn secondary" type="button" (click)="resumeTicket()">
+                  Devolver ao suporte
+                </button>
+              </p>
+            }
+
+            <textarea
+              class="input"
+              [class.internal]="isInternalNote"
+              name="message"
+              rows="3"
+              [(ngModel)]="newMessage"
+              [disabled]="isSending"
+              (keydown.control.enter)="sendMessage()"
+              [attr.aria-label]="isInternalNote ? 'Nota interna' : 'Resposta'"
+              [placeholder]="isInternalNote ? 'Escreva uma nota para a equipe' : 'Escreva a resposta'"
+            ></textarea>
+
+            <div class="send">
+              @if (isStaff) {
+                <span>
+                  {{
+                    isInternalNote
+                      ? "Só a equipe verá esta nota."
+                      : "O cliente verá esta mensagem."
+                  }}
+                </span>
+              }
+              <button class="btn" type="submit" [disabled]="!newMessage.trim() || isSending">
+                {{ isInternalNote ? "Salvar nota" : "Enviar resposta" }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <aside class="panel" aria-label="Dados do chamado">
+        @if (isStaff) {
+          <div class="controls">
+            <div class="field">
+              <label for="status">Situação</label>
+              <select
+                class="select"
+                id="status"
+                [(ngModel)]="selectedStatus"
+                (ngModelChange)="changeStatus($event)"
+              >
+                @for (status of statusOptions; track status) {
+                  <option [value]="status">{{ statusLabels[status] }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="priority">Prioridade</label>
+              <select
+                class="select"
+                id="priority"
+                [(ngModel)]="selectedPriority"
+                (ngModelChange)="changePriority($event)"
+                [disabled]="ticketData.status === 'RESOLVED'"
+              >
+                @for (priority of priorities; track priority[0]) {
+                  <option [value]="priority[0]">{{ priority[1] }}</option>
+                }
+              </select>
             </div>
           </div>
-        </mat-card-content>
+        }
 
-        <mat-card-actions class="chat-actions-container">
-          <div
-            class="staff-controls"
-            *ngIf="userRole === 'ADMIN' || userRole === 'SUPPORT'"
-          >
-            <mat-slide-toggle [(ngModel)]="isInternalNote" color="warn">
-              Mark as Internal Note (Invisible to Client)
-            </mat-slide-toggle>
+        <dl>
+          @if (!isStaff) {
+            <div>
+              <dt>Situação</dt>
+              <dd class="status" [class]="'status-' + cssName(ticketData.status)">
+                {{ statusLabels[ticketData.status] }}
+              </dd>
+            </div>
+            <div>
+              <dt>Prioridade</dt>
+              <dd>{{ priorityLabels[ticketData.priority] }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Responsável</dt>
+            <dd>
+              {{ ticketData.assignedSupport?.name || "Ninguém ainda" }}
+              @if (canAssign) {
+                <button class="btn secondary" type="button" (click)="assignToMe()">
+                  Assumir chamado
+                </button>
+              }
+            </dd>
           </div>
-
-          <div class="chat-input-row">
-            <mat-form-field appearance="outline" class="chat-input">
-              <mat-label>Enter your message...</mat-label>
-              <input
-                matInput
-                [(ngModel)]="newMessage"
-                (keyup.enter)="sendMessage()"
-                [disabled]="isSending"
-                [placeholder]="
-                  isInternalNote
-                    ? 'Write a confidential note...'
-                    : 'Message for the client...'
-                "
-              />
-            </mat-form-field>
-
-            <button
-              mat-fab
-              color="primary"
-              (click)="sendMessage()"
-              [disabled]="!newMessage.trim() || isSending"
-            >
-              <mat-icon>send</mat-icon>
-            </button>
+          <div>
+            <dt>Categoria</dt>
+            <dd>{{ categoryLabels[ticketData.category] }}</dd>
           </div>
-        </mat-card-actions>
-      </mat-card>
+          @if (isStaff && ticketData.client) {
+            <div class="wide">
+              <dt>Cliente</dt>
+              <dd>
+                {{ ticketData.client.name }}
+                <span class="email">{{ ticketData.client.email }}</span>
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>Número</dt>
+            <dd>{{ ticketData.id }}</dd>
+          </div>
+        </dl>
+      </aside>
     </div>
-  </div>
+  }
 </div>

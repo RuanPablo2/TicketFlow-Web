@@ -23,7 +23,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 && localStorage.getItem('jwt_token') === token) {
         localStorage.removeItem('jwt_token');
-        snackBar.open('Your session has expired. Please log in again.', 'Close', {
+        snackBar.open('Sua sessão expirou. Entre novamente.', 'Fechar', {
           duration: 5000,
         });
         router.navigate(['/login']);

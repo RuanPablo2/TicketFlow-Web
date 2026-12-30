@@ -16,7 +16,7 @@ export const roleGuard: CanActivateFn = (route, state) => {
     return true; 
   }
 
-  snackBar.open('⛔ Access Denied: You do not have permission to access this area.', 'Close', { duration: 5000 });
+  snackBar.open('Você não tem permissão para acessar esta área.', 'Fechar', { duration: 5000 });
   router.navigate(['/tickets']);
   return false;
-};
+};
