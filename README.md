@@ -71,18 +71,18 @@ Esta seção apresenta a interface visual do TicketFlow. Para uma experiência c
 <div align="center">
   <h3>Interface do Sistema</h3>
   <p align="center">
-    <img src="./public/screenshots/principal.png" alt="Principal" width="900px">
+    <img src="./public/screenshots/principal.png" alt="Lista de chamados com situação, prioridade e responsável" width="900px">
   </p>
   <br>
   <table width="100%">
     <tr>
       <td width="50%" align="center">
-        <b>Detalhamento de Chamado</b><br>
-        <img src="./public/screenshots/ticket-details.png" alt="Detalhes do Ticket" width="100%">
+        <b>Chamado e Conversa</b><br>
+        <img src="./public/screenshots/ticket-details.png" alt="Conversa do chamado com resposta ao cliente e nota interna" width="100%">
       </td>
       <td width="50%" align="center">
-        <b>Dashboard do Admin</b><br>
-        <img src="./public/screenshots/dashboard.png" alt="Dashboard" width="100%">
+        <b>Painel do Gestor</b><br>
+        <img src="./public/screenshots/dashboard.png" alt="Painel com os totais por situação, os urgentes e a equipe" width="100%">
       </td>
     </tr>
   </table>
