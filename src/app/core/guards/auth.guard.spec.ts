@@ -10,7 +10,7 @@ describe('authGuard', () => {
 
   const run = () =>
     TestBed.runInInjectionContext(() =>
-      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      authGuard({} as ActivatedRouteSnapshot, { url: '/tickets/9' } as RouterStateSnapshot),
     );
 
   beforeEach(() => {
@@ -30,10 +30,12 @@ describe('authGuard', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('should send a visitor to the login', () => {
+  it('should send a visitor to the login and keep the address', () => {
     authenticated = false;
 
     expect(run()).toBeFalse();
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
+      queryParams: { returnUrl: '/tickets/9' },
+    });
   });
 });

@@ -1,12 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../shared/api-error';
 import { FieldErrorComponent } from '../../../shared/field-error.component';
 
 type DemoRole = 'CLIENT' | 'SUPPORT' | 'ADMIN';
+
+const PRIVATE_PAGE = /^\/(tickets|dashboard|admin)(\/|$)/;
 
 const DEMO_CREDENTIALS: Record<DemoRole, { email: string; password: string }> = {
   CLIENT: { email: 'client-test@ticketflow.com', password: 'ticket@demo123' },
@@ -25,6 +27,7 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   readonly demoProfiles: { role: DemoRole; name: string; description: string }[] = [
     { role: 'CLIENT', name: 'Cliente', description: 'Abre chamados e conversa com o suporte' },
@@ -59,7 +62,8 @@ export class LoginComponent {
 
     this.authService.login(credentials).subscribe({
       next: () => {
-        this.router.navigate(['/tickets']);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
+        this.router.navigateByUrl(PRIVATE_PAGE.test(returnUrl) ? returnUrl : '/tickets');
       },
       error: (err) => {
         this.isLoading = false;

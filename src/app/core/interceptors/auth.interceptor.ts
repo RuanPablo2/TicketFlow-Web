@@ -26,7 +26,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         snackBar.open('Sua sessão expirou. Entre novamente.', 'Fechar', {
           duration: 5000,
         });
-        router.navigate(['/login']);
+        router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
       }
       return throwError(() => error);
     }),

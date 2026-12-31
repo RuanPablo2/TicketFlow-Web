@@ -13,7 +13,7 @@ describe('authInterceptor', () => {
 
   beforeEach(() => {
     localStorage.setItem('jwt_token', 'token');
-    router = jasmine.createSpyObj('Router', ['navigate']);
+    router = jasmine.createSpyObj('Router', ['navigate'], { url: '/tickets/9' });
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -39,7 +39,9 @@ describe('authInterceptor', () => {
     backend.expectOne('/tickets').flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(localStorage.getItem('jwt_token')).toBeNull();
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/login']);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], {
+      queryParams: { returnUrl: '/tickets/9' },
+    });
   });
 
   it('should keep the session when the access is denied', () => {

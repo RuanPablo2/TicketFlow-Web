@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
@@ -10,9 +10,11 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let component: LoginComponent;
   let authService: jasmine.SpyObj<AuthService>;
-  let navigate: jasmine.Spy;
+  let navigateByUrl: jasmine.Spy;
+  let queryParams: Record<string, string>;
 
   beforeEach(() => {
+    queryParams = {};
     authService = jasmine.createSpyObj('AuthService', ['login']);
     TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -20,9 +22,19 @@ describe('LoginComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         { provide: AuthService, useValue: authService },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              get queryParamMap() {
+                return convertToParamMap(queryParams);
+              },
+            },
+          },
+        },
       ],
     });
-    navigate = spyOn(TestBed.inject(Router), 'navigate');
+    navigateByUrl = spyOn(TestBed.inject(Router), 'navigateByUrl');
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -42,7 +54,25 @@ describe('LoginComponent', () => {
       component.loginAsDemo(role);
 
       expect(authService.login).toHaveBeenCalledTimes(1);
-      expect(navigate).toHaveBeenCalledOnceWith(['/tickets']);
+      expect(navigateByUrl).toHaveBeenCalledOnceWith('/tickets');
+    });
+  }
+
+  it('should go back to the page that asked for the login', () => {
+    queryParams = { returnUrl: '/tickets/9' };
+    authService.login.and.returnValue(of({}));
+    component.loginAsDemo('CLIENT');
+
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/tickets/9');
+  });
+
+  for (const returnUrl of ['https://example.com', '//example.com', '/register', '/ticketsx']) {
+    it(`should ignore ${returnUrl} as the page to go back to`, () => {
+      queryParams = { returnUrl };
+      authService.login.and.returnValue(of({}));
+      component.loginAsDemo('CLIENT');
+
+      expect(navigateByUrl).toHaveBeenCalledOnceWith('/tickets');
     });
   }
 
@@ -67,6 +97,6 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('E-mail ou senha incorretos.');
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 });
